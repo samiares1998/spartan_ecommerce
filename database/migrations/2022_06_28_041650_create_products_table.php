@@ -23,12 +23,21 @@ return new class extends Migration
         });
 
         // 2. Copiar los datos de la tabla antigua a la nueva
-        DB::statement("
-            INSERT INTO new_products 
-            (id, category_id, title, desc, base_price, base_stock, created_at, updated_at)
-            SELECT id, category_id, title, desc, price, stock, created_at, updated_at
-            FROM products
-        ");
+        if (Schema::hasTable('products')) {
+            DB::table('new_products')->insertUsing(
+                ['id', 'category_id', 'title', 'desc', 'base_price', 'base_stock', 'created_at', 'updated_at'],
+                DB::table('products')->select([
+                    'id',
+                    'category_id',
+                    'title',
+                    'desc',
+                    'price as base_price',
+                    'stock as base_stock',
+                    'created_at',
+                    'updated_at',
+                ])
+            );
+        }
 
         // 3. Generar slugs basados en el título
         DB::table('new_products')->update([
@@ -54,12 +63,21 @@ return new class extends Migration
         });
 
         // 2. Copiar datos
-        DB::statement("
-            INSERT INTO old_products 
-            (id, category_id, title, desc, price, stock, created_at, updated_at)
-            SELECT id, category_id, title, desc, base_price, base_stock, created_at, updated_at
-            FROM products
-        ");
+        if (Schema::hasTable('products')) {
+            DB::table('old_products')->insertUsing(
+                ['id', 'category_id', 'title', 'desc', 'price', 'stock', 'created_at', 'updated_at'],
+                DB::table('products')->select([
+                    'id',
+                    'category_id',
+                    'title',
+                    'desc',
+                    'base_price as price',
+                    'base_stock as stock',
+                    'created_at',
+                    'updated_at',
+                ])
+            );
+        }
 
         // 3. Eliminar y renombrar
         Schema::dropIfExists('products');
